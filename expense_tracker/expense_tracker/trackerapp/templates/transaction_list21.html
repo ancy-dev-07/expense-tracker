@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    body {
+        background: linear-gradient(135deg, #7b2ff7, #f107a3);
+        font-family: 'Poppins', sans-serif;
+        color: #333;
+    }
+    h2 {
+        color: #fff;
+        font-weight: 700;
+        text-shadow: 0px 2px 6px rgba(0,0,0,0.3);
+    }
+    .card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .table {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .table thead {
+        background: linear-gradient(45deg, #7b2ff7, #f107a3);
+        color: #fff;
+    }
+    .btn-success {
+        background: linear-gradient(45deg, #00c6ff, #0072ff);
+        border: none;
+        border-radius: 12px;
+    }
+    .btn-danger {
+        background: linear-gradient(45deg, #ff4b2b, #ff416c);
+        border: none;
+        border-radius: 12px;
+    }
+    .totals h5 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        padding: 10px;
+        border-radius: 12px;
+        background: #f9f9f9;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .badge-category {
+        padding: 6px 12px;
+        border-radius: 12px;
+        font-size: 0.85rem;
+        color: #fff;
+        font-weight: 500;
+    }
+    .income { background: #00c6ff; }
+    .expense { background: #ff416c; }
+
+    /* Category Icons */
+    .category-icon {
+        width: 22px;
+        height: 22px;
+        margin-right: 8px;
+    }
+
+    /* Progress Bars */
+    .progress {
+        height: 12px;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .progress-bar {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-align: right;
+        padding-right: 5px;
+    }
+</style>
+
+<div class="container mt-4">
+    <h2 class="text-center mb-4">💳 Expense Tracker</h2>
+
+    <!-- Add Transaction Form -->
+    <div class="card">
+        <form method="post" class="row g-3">
+            {% csrf_token %}
+            <div class="col-md-2">{{ form.transaction_type }}</div>
+            <div class="col-md-2">{{ form.amount }}</div>
+            <div class="col-md-2">{{ form.category }}</div>
+            <div class="col-md-2">{{ form.date }}</div>
+            <div class="col-md-2">{{ form.description }}</div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100">➕ Add</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Transactions Table -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-bordered text-center align-middle">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for transaction in transactions %}
+                    <tr>
+                        <td>
+                            {% if transaction.transaction_type == "Income" %}
+                                <span class="badge-category income">Income</span>
+                            {% else %}
+                                <span class="badge-category expense">Expense</span>
+                            {% endif %}
+                        </td>
+                        <td>${{ transaction.amount }}</td>
+                        <td>
+                            <!-- Example icons (replace with your logic) -->
+                            {% if transaction.category == "Food" %}
+                                <img src="https://img.icons8.com/color/48/000000/hamburger.png" class="category-icon" alt="food">
+                            {% elif transaction.category == "Shopping" %}
+                                <img src="https://img.icons8.com/color/48/000000/shopping-bag.png" class="category-icon" alt="shopping">
+                            {% elif transaction.category == "Transport" %}
+                                <img src="https://img.icons8.com/color/48/000000/bus.png" class="category-icon" alt="transport">
+                            {% endif %}
+                            {{ transaction.category }}
+                        </td>
+                        <td>{{ transaction.date }}</td>
+                        <td>{{ transaction.description }}</td>
+                        <td>
+                            <a href="{% url 'delete_transaction' transaction.id %}" class="btn btn-danger btn-sm">🗑 Delete</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-muted">No transactions yet.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Totals -->
+    <div class="row text-center mt-4 totals">
+        <div class="col-md-4"><h5 style="color:#0072ff;">Total Income: ${{ total_income }}</h5></div>
+        <div class="col-md-4"><h5 style="color:#ff416c;">Total Expenses: ${{ total_expenses }}</h5></div>
+        <div class="col-md-4"><h5 style="color:#7b2ff7;">Balance: ${{ balance }}</h5></div>
+    </div>
+
+    <!-- Category Progress Bars -->
+    <div class="card mt-5">
+        <h5 class="text-center fw-bold">📊 Category Breakdown</h5>
+        {% for category, percent in category_data.items %}
+            <p class="mb-1 fw-bold">{{ category }} - {{ percent }}%</p>
+            <div class="progress mb-3">
+                <div class="progress-bar" role="progressbar" style="width: {{ percent }}%; background: linear-gradient(45deg, #7b2ff7, #f107a3);" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
+                    {{ percent }}%
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Income Chart -->
+    <div class="card mt-5">
+        <h5 class="text-center fw-bold">📈 Income Trend</h5>
+        <canvas id="incomeChart" height="120"></canvas>
+    </div>
+
+    <!-- Expense Chart -->
+    <div class="card mt-5">
+        <h5 class="text-center fw-bold">📉 Expense Trend</h5>
+        <canvas id="expenseChart" height="120"></canvas>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const chartOptions = {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#555' } } },
+        scales: {
+            x: { ticks: { color: '#555' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+            y: { ticks: { color: '#555' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+        }
+    };
+
+    new Chart(document.getElementById('incomeChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ dates|safe }},
+            datasets: [{
+                label: 'Income',
+                data: {{ incomes|safe }},
+                borderColor: '#0072ff',
+                backgroundColor: 'rgba(0,114,255,0.2)',
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#0072ff',
+                pointRadius: 5
+            }]
+        },
+        options: chartOptions
+    });
+
+    new Chart(document.getElementById('expenseChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ dates|safe }},
+            datasets: [{
+                label: 'Expenses',
+                data: {{ expenses|safe }},
+                borderColor: '#ff416c',
+                backgroundColor: 'rgba(255,65,108,0.2)',
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#ff416c',
+                pointRadius: 5
+            }]
+        },
+        options: chartOptions
+    });
+</script>
+{% endblock %}

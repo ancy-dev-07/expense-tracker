@@ -1,0 +1,27 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+  <!-- Display Totals at the Top -->
+  {% if totals_by_user %}
+  <div style="margin-bottom:20px; padding:10px; background:#f0f8ff; border-radius:8px;">
+      <h3>User Totals</h3>
+      <ul>
+          {% for t in totals_by_user %}
+              <li>
+                  <strong>{{ t.user__username }}:</strong>
+                  Income: <span style="color:green;">₹{{ t.total_income|default:0 }}</span>,
+                  Expense: <span style="color:red;">₹{{ t.total_expense|default:0 }}</span>,
+                  Balance: {% if t.balance >= 0 %}
+                            <span style="color:green;">₹{{ t.balance }}</span>
+                           {% else %}
+                            <span style="color:red;">-₹{{ t.balance|abs }}</span>
+                           {% endif %}
+              </li>
+          {% endfor %}
+      </ul>
+  </div>
+  {% endif %}
+
+  <!-- Render the default content -->
+  {{ block.super }}
+{% endblock %}

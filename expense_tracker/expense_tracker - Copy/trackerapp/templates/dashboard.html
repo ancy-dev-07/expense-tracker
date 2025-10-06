@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-5">
+  <h2 class="text-center mb-4">Income vs Expense by Category</h2>
+  <div class="card shadow p-4">
+      <canvas id="transactionChart"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const labels = {{ labels|safe }};
+    const incomeData = {{ income_data|safe }};
+    const expenseData = {{ expense_data|safe }};
+
+    const data = {
+        labels: labels,
+        datasets: [
+            {
+                label: "Income",
+                data: incomeData,
+                backgroundColor: "rgba(54, 162, 235, 0.7)"
+            },
+            {
+                label: "Expense",
+                data: expenseData,
+                backgroundColor: "rgba(255, 99, 132, 0.7)"
+            }
+        ]
+    };
+
+    const config = {
+        type: "bar",
+        data: data,
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: "top" },
+                title: { display: true, text: "Income vs Expense by Category" }
+            }
+        }
+    };
+
+    new Chart(document.getElementById("transactionChart"), config);
+</script>
+{% endblock %}

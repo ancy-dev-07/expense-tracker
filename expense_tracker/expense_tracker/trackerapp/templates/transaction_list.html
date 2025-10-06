@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    body { background: #f5faff; font-family: 'Poppins', sans-serif; }
+    h2 { color: #0072ff; font-weight: 700; }
+
+    .card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        margin-bottom: 20px;
+    }
+
+    /* Summary cards */
+    .summary-card h4 { font-weight: 700; margin-top: 10px; }
+    .summary-card span { font-size: 0.9rem; color: #777; }
+
+    /* Progress bars */
+    .progress { height: 12px; border-radius: 6px; }
+    .progress-bar { border-radius: 6px; }
+    .progress-bar.Food { background: #ff9f43; }
+    .progress-bar.Transport { background: #00cfe8; }
+    .progress-bar.Shopping { background: #28c76f; }
+    .progress-bar.Entertainment { background: #7367f0; }
+    .progress-bar.Other { background: #ff4c61; }
+
+    /* Recent Transactions */
+    .transaction-item {
+        display: flex; justify-content: space-between;
+        align-items: center; padding: 8px 0;
+        border-bottom: 1px solid #eee; font-size: 0.9rem;
+    }
+    .transaction-item:last-child { border-bottom: none; }
+    .transaction-actions a { margin-left: 5px; }
+    .transaction-item:hover { background: #e9f0ff; cursor: pointer; }
+
+    .transaction-item small { font-size: 0.75rem; color: #888; }
+    .badge { font-size: 0.9rem; padding: 0.5em 0.75em; }
+
+    /* Budget Progress */
+    .budget-progress { height: 18px; margin-bottom: 10px; }
+
+    .progress-bar.Salary { background: #17a2b8; }
+.progress-bar.Food { background: #ff9f43; }
+.progress-bar.Transport { background: #00cfe8; }
+.progress-bar.Shopping { background: #28c76f; }
+.progress-bar.Entertainment { background: #7367f0; }
+.progress-bar.Other { background: #ff4c61; }
+.gradient-text {
+  background: linear-gradient(90deg, #8e2de2, #4a00e0);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+  font-weight: bold;
+}
+/* Summary cards */
+/* Modern Summary Cards */
+/* Modern Summary Cards */
+.summary-card {
+    border-radius: 20px;
+    padding: 25px;
+    color: #fff; /* White text */
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    transition: transform 0.3s, box-shadow 0.3s;
+    text-align: center;
+}
+
+.summary-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+}
+.summary-card.balance { background: linear-gradient(135deg, #43cea2, #185a9d); }
+.summary-card.income  { background: linear-gradient(135deg, #56ab2f, #a8e063); }
+.summary-card.expenses{ background: linear-gradient(135deg, #ff6a00, #ee0979); }
+
+
+.summary-card h4 {
+    font-weight: 700;
+    font-size: 1.7rem;
+    margin-top: 10px;
+    color: #fff !important; /* Ensure contrast */
+}
+.summary-card span {
+    color: rgba(255,255,255,0.85);
+}
+
+
+</style>
+
+<div class="container mt-4">
+    <h2 class="text-center mb-4 gradient-text">Expense Tracker</h2>
+
+    <!-- Summary cards -->
+    <div class="row text-center mb-4">
+        <div class="col-md-4"><div class="card summary-card balance"><span>Balance</span><h4>₹ {{ balance }}</h4></div></div>
+        <div class="col-md-4"><div class="card summary-card income"><span>Income</span><h4 style="color:#28c76f">₹ {{ total_income }}</h4></div></div>
+        <div class="col-md-4"><div class="card summary-card expenses"><span>Expenses</span><h4 style="color:#ff416c">₹ {{ total_expenses }}</h4></div></div>
+    </div>
+
+    <div class="row">
+        <!-- Left Section -->
+        <div class="col-md-8">
+            <!-- Add Transaction Button -->
+            <div class="mb-4 text-center">
+                <a href="{% url 'add_transaction' %}" class="btn btn-primary w-50" style="background: linear-gradient(90deg, #8e2de2, #4a00e0);">+ Add Transaction</a>
+            </div>
+
+            <!-- Category Breakdown -->
+            <div class="card mb-4">
+                <h5>Category Breakdown</h5>
+                {% for category, percent in category_data.items %}
+                    <p class="mb-1">{{ category }} - {{ percent }}%</p>
+                    <div class="progress mb-2">
+                        <div class="progress-bar {{ category }}" style="width: {{ percent }}%"></div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Charts -->
+            <div class="card mb-4">
+                <h5>Income Trend</h5>
+                <canvas id="incomeChart" height="250"></canvas>
+            </div>
+            <div class="card mb-4">
+                <h5>Expense Trend</h5>
+                <canvas id="expenseChart" height="250"></canvas>
+            </div>
+
+            <!-- Budget Section -->
+           <!-- Budget Section -->
+      <!-- Budget Section -->
+        <div class="card mb-4 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Budgets</h5>
+                <a href="{% url 'add_budget' %}" class="btn btn-sm btn-primary">+ Add Budget</a>
+            </div>
+
+            {% for b in budget_data %}
+            <div class="card mb-3 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">{{ b.category }}</h5>
+                    {% if b.is_overspent %}
+                    <span class="badge bg-danger">Overspent!</span>
+                    {% endif %}
+                </div>
+                <p class="mb-1">Budget: ₹ {{ b.amount }} | Spent: ₹ {{ b.spent_amount }} | Remaining: ₹ {{ b.remaining }}</p>
+                {% comment %} <div class="progress mb-2" style="position: relative;">
+                    <div class="progress-bar bg-primary" role="progressbar" 
+                        style="width: {{ b.spent_percent }}%">
+                        ₹ {{ b.spent_amount }}
+                    </div>
+                    {% if b.overspent > 0 %}
+                    <div class="progress-bar bg-danger" role="progressbar"
+                        style="width: {{ b.overspent_percent }}%; position: absolute; left: {{ b.spent_percent }}%">
+                        ₹ {{ b.overspent }}
+                    </div>
+                    {% endif %}
+                </div> {% endcomment %}
+
+                <div class="progress mb-2" style="position: relative;">
+                    <div class="progress-bar {{ b.category }}" role="progressbar"
+                        style="width: {{ b.spent_percent }}%">
+                        ₹ {{ b.spent_amount }}
+                    </div>
+                    {% if b.overspent > 0 %}
+                    <div class="progress-bar bg-danger" role="progressbar"
+                        style="width: {{ b.overspent_percent }}%; position: absolute; left: {{ b.spent_percent }}%">
+                        ₹ {{ b.overspent }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="{% url 'edit_budget' b.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                    <form action="{% url 'delete_budget' b.id %}" method="POST" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                onclick="return confirm('Delete this budget?');">Delete</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+                <p class="text-muted">No budgets set yet. Click “+ Add Budget” above.</p>
+            {% endfor %}
+        </div>
+
+
+{% if overspent_categories %}
+<div class="alert alert-danger mt-3">
+    ⚠️ You have overspent in: {{ overspent_categories|join:", " }}
+</div>
+{% endif %}
+
+
+        </div>
+
+        <!-- Right Section -->
+        <div class="col-md-4">
+          <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Recent Transactions</h5>
+                    <a href="javascript:void(0);" id="toggleTransactions" class="text-decoration-none">View More</a>
+                </div>
+                <div id="transactionList" style="max-height: 350px; overflow-y: auto;">
+                    {% for t in transactions %}
+                        <div class="transaction-item d-flex justify-content-between align-items-center p-2 mb-2 rounded" 
+                            style="background:#f8f9fa; transition: background 0.2s;">
+                            <div>
+                                <strong>{{ t.category }}</strong><br>
+                                <small class="text-muted">{{ t.date }}</small>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                {% if t.transaction_type == "income" %}
+                                    <span class="badge bg-success rounded-pill me-2">+₹ {{ t.amount }}</span>
+                                {% else %}
+                                    <span class="badge bg-danger rounded-pill me-2">-₹ {{ t.amount }}</span>
+                                {% endif %}
+                                <a href="{% url 'edit_transaction' t.id %}" class="btn btn-outline-primary btn-sm me-1">Edit</a>
+                                <a href="{% url 'delete_transaction' t.id %}" class="btn btn-outline-danger btn-sm"
+                                onclick="return confirm('Are you sure you want to delete this transaction?');">Delete</a>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted">No transactions yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const chartOptions = {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#555' } } },
+        scales: {
+            x: { ticks: { color: '#555' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+            y: { ticks: { color: '#555' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+        }
+    };
+
+    new Chart(document.getElementById('incomeChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ dates|safe }},
+            datasets: [{
+                label: 'Income',
+                data: {{ incomes|safe }},
+                borderColor: '#28c76f',
+                backgroundColor: 'rgba(40,199,111,0.2)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: chartOptions
+    });
+
+    new Chart(document.getElementById('expenseChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ dates|safe }},
+            datasets: [{
+                label: 'Expenses',
+                data: {{ expenses|safe }},
+                borderColor: '#ff416c',
+                backgroundColor: 'rgba(255,65,108,0.2)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: chartOptions
+    });
+
+    
+document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById("toggleTransactions");
+    const transactionList = document.getElementById("transactionList");
+
+    let expanded = false;
+    toggleBtn.addEventListener("click", function() {
+        if (!expanded) {
+            transactionList.style.maxHeight = "none";  // remove limit
+            toggleBtn.innerText = "View Less";
+        } else {
+            transactionList.style.maxHeight = "350px"; // collapse back
+            toggleBtn.innerText = "View More";
+        }
+        expanded = !expanded;
+    });
+});
+
+
+</script>
+{% endblock %}
